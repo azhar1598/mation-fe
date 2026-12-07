@@ -89,6 +89,61 @@ export async function generateNorHedayahPostCopy(
   return result.copy ?? null;
 }
 
+export class NorQuranPublishError extends Error {
+  constructor(message: string, public readonly canStartOver = false) {
+    super(message);
+  }
+}
+
+const instagramApiPath = "/api/admin/nor-hedayah/instagram";
+
+async function instagramRequest<T>(adminKey: string, step: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${hubApiUrl()}${instagramApiPath}/${step}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: headers(adminKey),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(90_000),
+  });
+  const data = await res.json() as T & { message?: string; canStartOver?: boolean };
+  if (!res.ok) throw new NorQuranPublishError(data.message || "Instagram publishing failed.", data.canStartOver);
+  return data;
+}
+
+export type NorQuranAudioType = "music" | "original_sound";
+export type NorQuranMusicTrack = { id: string; title: string; artist: string; hasPreview: boolean };
+
+export async function searchNorQuranInstagramMusic(adminKey: string, query: string, type: NorQuranAudioType, after?: string) {
+  const params = new URLSearchParams({ q: query, type });
+  if (after) params.set("after", after);
+  return instagramRequest<{ tracks: NorQuranMusicTrack[]; nextCursor: string | null }>(adminKey, `music?${params}`);
+}
+
+export async function fetchNorQuranMusicPreview(adminKey: string, id: string, signal: AbortSignal) {
+  const res = await fetch(`${hubApiUrl()}${instagramApiPath}/music/${encodeURIComponent(id)}/preview`, {
+    headers: headers(adminKey),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null) as { message?: string } | null;
+    throw new NorQuranPublishError(data?.message || "Could not load this audio preview.");
+  }
+  return res.blob();
+}
+
+export async function prepareNorQuranInstagramMedia(
+  adminKey: string,
+  input: { format: "square" | "post" | "story" | "reel"; image: string; caption: string; altText: string; audioId?: string },
+) {
+  return instagramRequest<{ ticket: string }>(adminKey, "prepare", input);
+}
+
+export async function publishNorQuranInstagramMedia(adminKey: string, ticket: string) {
+  return instagramRequest<
+    | { processing: true; retryAfterSeconds: number }
+    | { processing?: false; alreadyPublished: boolean; mediaId?: string; warning?: string }
+  >(adminKey, "publish", { ticket });
+}
+
 export async function logNorHedayahPost(
   adminKey: string,
   body: {

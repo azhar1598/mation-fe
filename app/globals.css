@@ -5260,7 +5260,7 @@ body {
   background: var(--pv-paper);
 }
 
-.pv-admin-connect-grid h3 {
+.pv-admin-connect-grid :is(h2, h3) {
   margin: 0 0 0.5rem;
   font-size: 1rem;
 }
@@ -5279,6 +5279,15 @@ body {
   color: var(--pv-paper);
   font-size: 0.78rem;
   cursor: pointer;
+}
+
+.pv-admin-connect-grid button + button {
+  margin-inline-start: 0.5rem;
+}
+
+.pv-admin-connect-grid button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .pv-admin-schedule-when {

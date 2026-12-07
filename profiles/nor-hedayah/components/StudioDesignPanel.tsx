@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react";
 
-import { NOR_QURAN_BRAND_NAME } from "../brand";
 import {
   POST_FORMATS,
   POST_LAYOUTS,
@@ -54,7 +53,7 @@ export function StudioDesignPanel({ draft, patch }: Props) {
       </fieldset>
       <label className={styles.toggle}>
         <input type="checkbox" checked={draft.showBrandMark} onChange={(event) => patch({ showBrandMark: event.target.checked })} />
-        Show {NOR_QURAN_BRAND_NAME} on card
+        Show account handle on card
       </label>
     </>
   );

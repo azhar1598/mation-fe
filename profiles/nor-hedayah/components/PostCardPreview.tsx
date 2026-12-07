@@ -2,7 +2,6 @@
 
 import { forwardRef } from "react";
 
-import { NOR_QURAN_BRAND_NAME } from "../brand";
 import type { NorHedayahPostDraft, PostAspect } from "../lib/postTemplate";
 import styles from "./PostTemplateStudio.module.css";
 
@@ -10,6 +9,8 @@ export const PostCardPreview = forwardRef<HTMLDivElement, { draft: NorHedayahPos
   function PostCardPreview({ draft, aspect }, ref) {
     const arabic = draft.layout === "ayah-card" ? draft.arabicText.trim() : "";
     const translation = draft.translationText.trim();
+    const reference = draft.reference.trim();
+    const handle = draft.showBrandMark ? draft.handle.trim().replace(/^@+/, "").trim().toLowerCase() : "";
     const density = arabic.length + translation.length;
 
     return (
@@ -18,6 +19,7 @@ export const PostCardPreview = forwardRef<HTMLDivElement, { draft: NorHedayahPos
           ref={ref}
           className={styles.postCard}
           data-aspect={aspect}
+          data-format={draft.format}
           data-theme={draft.themeId}
           data-density={density > 360 ? "compact" : density > 190 ? "medium" : "regular"}
           data-layout={draft.layout}
@@ -25,17 +27,18 @@ export const PostCardPreview = forwardRef<HTMLDivElement, { draft: NorHedayahPos
           <div className={styles.cardBorder} aria-hidden />
           <div className={styles.cardHeader}>
             <span className={styles.ornament} lang="ar">﷽</span>
-            {draft.showBrandMark ? <span className={styles.cardBrand}>{NOR_QURAN_BRAND_NAME}</span> : null}
           </div>
           <div className={styles.cardVerse} data-card-verse>
             {arabic ? <p className={styles.cardArabic} lang="ar" dir="rtl">{arabic}</p> : null}
             {arabic && translation ? <span className={styles.cardDivider} aria-hidden>✦</span> : null}
             {translation ? <p className={styles.cardTranslation}>{translation}</p> : null}
           </div>
-          <footer className={styles.cardFoot}>
-            {draft.reference.trim() ? <p>{draft.reference.trim()}</p> : null}
-            {draft.handle.trim() ? <p>{draft.handle.trim()}</p> : null}
-          </footer>
+          {reference || handle ? (
+            <footer className={styles.cardFoot}>
+              {reference ? <p className={styles.cardReference}>{reference}</p> : null}
+              {handle ? <p className={styles.cardHandle} dir="ltr">@{handle}</p> : null}
+            </footer>
+          ) : null}
         </div>
       </div>
     );

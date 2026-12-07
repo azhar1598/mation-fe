@@ -1,18 +1,19 @@
 "use client";
 
-import { BookOpen, ChevronDown, Download, History, Lock, RotateCcw, Sparkles } from "lucide-react";
-import { toPng } from "html-to-image";
+import { BookOpen, ChevronDown, Download, History, Lock, RotateCcw, Sparkles, Video } from "lucide-react";
+import { toJpeg, toPng } from "html-to-image";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useAdmin } from "@/components/admin/AdminProvider";
 
-import { NOR_QURAN_ASSET_PREFIX, NOR_QURAN_BRAND_NAME } from "../brand";
+import { NOR_QURAN_ASSET_PREFIX, NOR_QURAN_DEFAULT_HANDLE } from "../brand";
 import {
   deleteNorHedayahPost,
   fetchNorHedayahPosts,
   logNorHedayahPost,
   suggestNorHedayahAyah,
   type NorHedayahPost,
+  type NorQuranMusicTrack,
 } from "../lib/norHedayahApi";
 import {
   DEFAULT_POST_DRAFT,
@@ -27,6 +28,10 @@ import { NorHedayahPostsTable } from "./NorHedayahPostsTable";
 import { PostCardPreview } from "./PostCardPreview";
 import { StudioCaptionPanel } from "./StudioCaptionPanel";
 import { StudioDesignPanel } from "./StudioDesignPanel";
+import { StudioInstagramPublish } from "./StudioInstagramPublish";
+import { StudioPreviewZoom } from "./StudioPreviewZoom";
+import { StudioReelMusic } from "./StudioReelMusic";
+import { StudioReelPreview } from "./StudioReelPreview";
 import styles from "./PostTemplateStudio.module.css";
 
 const TABS = ["Content", "Design", "Caption"] as const;
@@ -44,6 +49,7 @@ export function PostTemplateStudio() {
   const [draft, setDraft] = useState<NorHedayahPostDraft>(DEFAULT_POST_DRAFT);
   const [restored, setRestored] = useState(false);
   const [tab, setTab] = useState<StudioTab>("Content");
+  const [audition, setAudition] = useState<NorQuranMusicTrack | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [topic, setTopic] = useState("");
@@ -101,6 +107,12 @@ export function PostTemplateStudio() {
   const patch = (part: Partial<NorHedayahPostDraft>) =>
     setDraft((current) => ({ ...current, ...part }));
   const fail = (text: string) => setFeedback({ kind: "err", text });
+
+  const selectTab = (next: StudioTab, focus = false) => {
+    if (next !== "Caption") setAudition(null);
+    setTab(next);
+    if (focus) document.getElementById(`${tabId}-${next}`)?.focus();
+  };
 
   const suggestAyah = async () => {
     if (!activeKey || aiBusy) return;
@@ -168,34 +180,49 @@ export function PostTemplateStudio() {
     }
   };
 
-  const downloadPng = async () => {
+  const captureCard = async (jpeg = false) => {
     const card = cardRef.current;
-    if (!card || exportBusy) return;
+    if (!card) throw new Error("The card preview is not ready.");
+    await document.fonts.ready;
+    const verse = card.querySelector<HTMLElement>("[data-card-verse]");
+    if (verse && verse.scrollHeight > verse.clientHeight + 1) {
+      throw new Error("The verse does not fit this canvas. Try a taller size or the translation-only layout.");
+    }
+    // Measure the artwork's layout size, not the zoomed preview's screen size.
+    const { width, height } = getComputedStyle(card);
+    const render = jpeg ? toJpeg : toPng;
+    return render(card, {
+      width: Number.parseFloat(width),
+      height: Number.parseFloat(height),
+      canvasWidth: POST_WIDTH,
+      canvasHeight: format.height,
+      pixelRatio: 1,
+      includeQueryParams: true,
+      quality: 0.92,
+      style: { boxShadow: "none", borderRadius: "0" },
+    });
+  };
+
+  const renderJpeg = async () => {
+    const image = await captureCard(true);
+    const prefix = "data:image/jpeg;base64,";
+    if (!image.startsWith(prefix)) throw new Error("The browser could not render a JPEG for Instagram.");
+    return image.slice(prefix.length);
+  };
+
+  const downloadPng = async () => {
+    if (exportBusy) return;
     setExportBusy(true);
     setFeedback(null);
     try {
-      await document.fonts.ready;
-      const verse = card.querySelector<HTMLElement>("[data-card-verse]");
-      if (verse && verse.scrollHeight > verse.clientHeight + 1) {
-        return fail("The verse does not fit this canvas. Try a taller size or the translation-only layout.");
-      }
-      const { width, height } = card.getBoundingClientRect();
-      const dataUrl = await toPng(card, {
-        width,
-        height,
-        canvasWidth: POST_WIDTH,
-        canvasHeight: format.height,
-        pixelRatio: 1,
-        includeQueryParams: true,
-        style: { boxShadow: "none", borderRadius: "0" },
-      });
+      const dataUrl = await captureCard();
       const link = document.createElement("a");
       const slug = draft.reference.replace(/[^\w]+/g, "-").replace(/^-|-$/g, "") || "post";
       link.download = `${NOR_QURAN_ASSET_PREFIX}-${slug}-${format.id}.png`;
       link.href = dataUrl;
       link.click();
-    } catch {
-      fail("Could not export the PNG. Try again.");
+    } catch (error) {
+      fail(error instanceof Error && error.message.startsWith("The verse") ? error.message : "Could not export the PNG. Try again.");
     } finally {
       setExportBusy(false);
     }
@@ -205,17 +232,33 @@ export function PostTemplateStudio() {
     <div className={styles.studio}>
       <header className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>{NOR_QURAN_BRAND_NAME} <span /> Instagram &amp; Threads</p>
+          <p className={styles.eyebrow}>
+            <strong>{NOR_QURAN_DEFAULT_HANDLE}</strong>
+            <span className={styles.eyebrowChannels}>Instagram &amp; Threads</span>
+          </p>
           <h1>Post studio</h1>
-          <p>Create Quran verse cards and export them for your social channels.</p>
+          <p>Create Quran verse cards, publish to Instagram, or download a PNG.</p>
         </div>
         <div className={styles.toolbar}>
-          <button type="button" className={styles.quietButton} onClick={() => setDraft(DEFAULT_POST_DRAFT)}>
+          <button type="button" className={styles.quietButton} onClick={() => { setAudition(null); setDraft(DEFAULT_POST_DRAFT); }}>
             <RotateCcw size={15} aria-hidden /> Reset
           </button>
-          <button type="button" className={styles.primaryButton} disabled={exportBusy} onClick={() => void downloadPng()}>
+          <button type="button" className={styles.secondaryButton} disabled={exportBusy} onClick={() => void downloadPng()}>
             <Download size={16} aria-hidden /> {exportBusy ? "Exporting…" : "Download PNG"}
           </button>
+          {draft.format === "reel" ? (
+            <StudioReelPreview activeKey={activeKey} draft={draft} aspect={format.aspect} onOpen={() => setAudition(null)} />
+          ) : (
+            <button type="button" className={styles.secondaryButton} onClick={() => {
+              patch({ format: "reel" });
+              selectTab("Caption", true);
+            }}>
+              <Video size={16} aria-hidden /> Create Reel
+            </button>
+          )}
+          <StudioInstagramPublish activeKey={activeKey} draft={draft} formatLabel={format.label} aspect={format.aspect}
+            renderJpeg={renderJpeg} onOpen={() => setAudition(null)}
+            onPublished={(text) => setFeedback({ kind: "ok", text })} />
         </div>
       </header>
 
@@ -231,18 +274,19 @@ export function PostTemplateStudio() {
           <header className={styles.panelHeader}>
             <h2><span className={styles.liveDot} /> Live preview</h2>
             <button type="button" className={styles.dimensions} aria-label={`Change canvas size, currently ${format.label}, ${POST_WIDTH} by ${format.height}`} onClick={() => {
-              setTab("Design");
-              document.getElementById(`${tabId}-Design`)?.focus();
+              selectTab("Design", true);
             }}>
               {format.label} <span>·</span> {POST_WIDTH} × {format.height}
               <ChevronDown size={13} aria-hidden />
             </button>
           </header>
           <div className={styles.stage}>
-            <PostCardPreview ref={cardRef} draft={draft} aspect={format.aspect} />
+            <StudioPreviewZoom aspect={format.aspect}>
+              <PostCardPreview ref={cardRef} draft={draft} aspect={format.aspect} />
+            </StudioPreviewZoom>
           </div>
           <footer className={styles.stageCaption}>
-            {format.id === "reel" ? "Cover image · PNG" : "PNG"} <span /> {format.aspect} aspect ratio
+            {format.id === "reel" ? "10-second Reel on publish" : "PNG"} <span /> {format.aspect} aspect ratio
           </footer>
         </section>
 
@@ -255,8 +299,7 @@ export function PostTemplateStudio() {
               : event.key === "End" ? TABS.length - 1
                 : (TABS.indexOf(tab) + direction + TABS.length) % TABS.length;
             const next = TABS[nextIndex];
-            setTab(next);
-            document.getElementById(`${tabId}-${next}`)?.focus();
+            selectTab(next, true);
           }}>
             {TABS.map((item) => (
               <button
@@ -267,7 +310,7 @@ export function PostTemplateStudio() {
                 aria-controls={`${tabId}-panel-${item}`}
                 aria-selected={tab === item}
                 tabIndex={tab === item ? 0 : -1}
-                onClick={() => setTab(item)}
+                onClick={() => selectTab(item)}
               >
                 {item}
               </button>
@@ -296,8 +339,9 @@ export function PostTemplateStudio() {
                 }} />
               </label>
               <label className={styles.field}>
-                <span>Handle</span>
-                <input value={draft.handle} onChange={(event) => patch({ handle: event.target.value })} />
+                <span>Account handle</span>
+                <input value={draft.handle} placeholder={NOR_QURAN_DEFAULT_HANDLE} autoCapitalize="none" spellCheck={false}
+                  onChange={(event) => patch({ handle: event.target.value })} />
               </label>
             </div>
             {activeKey ? (
@@ -316,7 +360,10 @@ export function PostTemplateStudio() {
             <StudioDesignPanel draft={draft} patch={patch} />
           </div>
           <div id={`${tabId}-panel-Caption`} role="tabpanel" aria-labelledby={`${tabId}-Caption`} className={styles.panel} hidden={tab !== "Caption"}>
-            <StudioCaptionPanel activeKey={activeKey} draft={draft} patch={patch} />
+            <StudioCaptionPanel activeKey={activeKey} draft={draft} patch={patch} music={draft.format === "reel" ? (
+              <StudioReelMusic activeKey={activeKey} selected={draft.reelTrack} onSelect={(reelTrack) => patch({ reelTrack })}
+                audition={audition} onAudition={setAudition} />
+            ) : null} />
           </div>
         </section>
       </div>

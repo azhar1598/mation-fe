@@ -1,4 +1,5 @@
 import { NOR_QURAN_BRAND_HASHTAG, NOR_QURAN_DEFAULT_HANDLE } from "../brand";
+import type { NorQuranMusicTrack } from "./norHedayahApi";
 
 export type PostAspect = "1:1" | "4:5" | "9:16";
 export type PostFormatId = "square" | "post" | "story" | "reel";
@@ -22,6 +23,7 @@ export type NorHedayahPostDraft = {
   description: string;
   hashtags: string;
   altText: string;
+  reelTrack: NorQuranMusicTrack | null;
 };
 
 export function parseReferenceNumbers(
@@ -51,6 +53,7 @@ export const DEFAULT_POST_DRAFT: NorHedayahPostDraft = {
   description: "",
   hashtags: "",
   altText: "",
+  reelTrack: null,
 };
 
 export const POST_THEMES: {
@@ -79,10 +82,17 @@ export const POST_FORMATS: {
   { id: "post", label: "Feed post", aspect: "4:5", height: 1350 },
   { id: "square", label: "Square", aspect: "1:1", height: 1080 },
   { id: "story", label: "Story", aspect: "9:16", height: 1920 },
-  { id: "reel", label: "Reel cover", aspect: "9:16", height: 1920 },
+  { id: "reel", label: "Reel", aspect: "9:16", height: 1920 },
 ];
 
 const STORAGE_KEY = "nor-hedayah-post-template-v2";
+
+function readReelTrack(value: unknown): NorQuranMusicTrack | null {
+  if (!value || typeof value !== "object") return null;
+  const { id, title, artist, hasPreview } = value as Partial<NorQuranMusicTrack>;
+  return typeof id === "string" && /^\d{1,30}$/.test(id) && typeof title === "string" &&
+    typeof artist === "string" && typeof hasPreview === "boolean" ? { id, title, artist, hasPreview } : null;
+}
 
 export function loadPostDraft(): NorHedayahPostDraft {
   if (typeof window === "undefined") return DEFAULT_POST_DRAFT;
@@ -111,6 +121,7 @@ export function loadPostDraft(): NorHedayahPostDraft {
         ? parsed.hashtags.replace(/(^|[\s,，،])#?NorHedayah(?=$|[\s,，،])/gi, `$1${NOR_QURAN_BRAND_HASHTAG}`)
         : "",
       altText: typeof parsed.altText === "string" ? parsed.altText : "",
+      reelTrack: readReelTrack(parsed.reelTrack),
     };
   } catch {
     return DEFAULT_POST_DRAFT;

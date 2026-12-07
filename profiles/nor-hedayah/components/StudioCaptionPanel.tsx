@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Sparkles } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { generateNorHedayahPostCopy } from "../lib/norHedayahApi";
 import {
@@ -21,6 +21,7 @@ type Props = {
   activeKey: string;
   draft: NorHedayahPostDraft;
   patch: (part: Partial<NorHedayahPostDraft>) => void;
+  music?: ReactNode;
 };
 
 const COPY_LABELS = {
@@ -32,7 +33,7 @@ type CopyTarget = keyof typeof COPY_LABELS;
 
 const GENERATION_FIELDS = ["arabicText", "translationText", "reference", "caption", "description", "hashtags"] as const;
 
-export function StudioCaptionPanel({ activeKey, draft, patch }: Props) {
+export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
   const [notice, setNotice] = useState("");
   const [generationNotice, setGenerationNotice] = useState("");
   const [manualCopy, setManualCopy] = useState<CopyTarget | null>(null);
@@ -149,6 +150,8 @@ export function StudioCaptionPanel({ activeKey, draft, patch }: Props) {
           <textarea id={`${hashtagHelpId}-caption`} rows={3} value={draft.caption} onChange={(event) => edit({ caption: event.target.value })} placeholder="Write a short caption…" />
         </div>
       </div>
+
+      {music}
 
       <div className={styles.copyGroup}>
         <div className={styles.copyLabelRow}>
