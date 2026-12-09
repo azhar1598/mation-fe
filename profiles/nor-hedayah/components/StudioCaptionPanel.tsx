@@ -12,6 +12,7 @@ import {
   formatPostCaption,
   parsePostHashtags,
   STARTER_HASHTAGS,
+  type GeneratedPostCopy,
   type VerseSource,
 } from "../lib/postCopy";
 import type { NorHedayahPostDraft } from "../lib/postTemplate";
@@ -31,7 +32,25 @@ const COPY_LABELS = {
 };
 type CopyTarget = keyof typeof COPY_LABELS;
 
-const GENERATION_FIELDS = ["arabicText", "translationText", "reference", "caption", "description", "hashtags"] as const;
+function verseKeyOf(draft: Pick<NorHedayahPostDraft, "arabicText" | "translationText" | "reference">) {
+  return [draft.arabicText.trim(), draft.translationText.trim(), draft.reference.trim()].join("\n");
+}
+
+function withReference(text: string, reference: string) {
+  return reference && !text.includes(reference) ? `${text}\n\n— ${reference}` : text;
+}
+
+function copyFromSource(source: VerseSource, aiCopy: GeneratedPostCopy | null, layout: NorHedayahPostDraft["layout"]) {
+  const fallback = buildVersePostCopy(source);
+  if (!fallback) return null;
+  const tags = aiCopy?.hashtags ?? fallback.hashtags;
+  return {
+    caption: aiCopy ? withReference(aiCopy.caption, source.reference) : fallback.caption,
+    description: aiCopy ? withReference(aiCopy.description, source.reference) : fallback.description,
+    hashtags: appendPostHashtags("", tags),
+    altText: buildCardAltText({ ...source, layout }),
+  };
+}
 
 export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
   const [notice, setNotice] = useState("");
@@ -40,6 +59,8 @@ export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
   const [generating, setGenerating] = useState(false);
   const fallbackRef = useRef<HTMLTextAreaElement>(null);
   const latest = useRef({ draft, activeKey });
+  const seenVerse = useRef<string | null>(null);
+  const requestId = useRef(0);
   const hashtagHelpId = useId();
   const hashtags = parsePostHashtags(draft.hashtags);
   const withStarterTags = appendPostHashtags(draft.hashtags, STARTER_HASHTAGS);
@@ -51,7 +72,7 @@ export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
   const verseCaption = buildVerseCaption(draft);
   const cardAltText = buildCardAltText(draft);
   const hasVerse = Boolean(draft.arabicText.trim() || draft.translationText.trim());
-  const hasDraftCopy = Boolean(draft.caption.trim() || draft.description.trim());
+  const verseKey = verseKeyOf(draft);
 
   useEffect(() => {
     latest.current = { draft, activeKey };
@@ -70,6 +91,68 @@ export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
     patch(part);
   };
 
+  const applyCopy = async (source: VerseSource, mode: "auto" | "manual") => {
+    const fallback = buildVersePostCopy(source);
+    if (!fallback) return;
+    const id = ++requestId.current;
+    if (mode === "manual") {
+      setGenerating(true);
+      setManualCopy(null);
+      setNotice("");
+      setGenerationNotice("");
+    }
+
+    try {
+      const aiCopy = activeKey
+        ? await generateNorHedayahPostCopy(activeKey, source).catch(() => null)
+        : null;
+      if (id !== requestId.current) return;
+
+      const current = latest.current;
+      if (verseKeyOf(current.draft) !== verseKeyOf(source)) return;
+
+      const next = copyFromSource(source, aiCopy, current.draft.layout);
+      if (!next) return;
+      patch(next);
+      seenVerse.current = verseKeyOf(source);
+      if (mode === "manual") {
+        setGenerationNotice(activeKey && !aiCopy
+          ? "AI unavailable. Drafted copy directly from the verse."
+          : "Caption, description, and hashtags drafted from the verse.");
+      } else {
+        setGenerationNotice(activeKey && !aiCopy
+          ? "Updated post copy from the ayah (offline draft)."
+          : "Updated caption, description, and hashtags from the ayah.");
+      }
+    } finally {
+      if (mode === "manual" && id === requestId.current) setGenerating(false);
+    }
+  };
+
+  useEffect(() => {
+    const source: VerseSource = {
+      arabicText: draft.arabicText.trim(),
+      translationText: draft.translationText.trim(),
+      reference: draft.reference.trim(),
+    };
+    if (!buildVersePostCopy(source)) return;
+
+    const previous = seenVerse.current;
+    const hasCopy = Boolean(draft.caption.trim() || draft.description.trim() || draft.hashtags.trim());
+    if (previous === verseKey) return;
+    if (previous === null && hasCopy) {
+      seenVerse.current = verseKey;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void applyCopy(source, "auto");
+    }, 450);
+    return () => window.clearTimeout(timer);
+    // Only the ayah identity should trigger automatic copy refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verseKey, activeKey]);
+
   const copy = async (target: CopyTarget) => {
     const text = copyText[target];
     if (!text) return;
@@ -84,57 +167,23 @@ export function StudioCaptionPanel({ activeKey, draft, patch, music }: Props) {
     }
   };
 
-  const generate = async () => {
-    const source: VerseSource = {
+  const generate = () => {
+    void applyCopy({
       arabicText: draft.arabicText.trim(),
       translationText: draft.translationText.trim(),
       reference: draft.reference.trim(),
-    };
-    const fallback = buildVersePostCopy(source);
-    if (!fallback || generating) return;
-    setGenerating(true);
-    setManualCopy(null);
-    setNotice("");
-    setGenerationNotice("");
-
-    try {
-      const aiCopy = activeKey
-        ? await generateNorHedayahPostCopy(activeKey, source).catch(() => null)
-        : null;
-      const current = latest.current;
-      if (current.activeKey !== activeKey || GENERATION_FIELDS.some((field) => current.draft[field] !== draft[field])) {
-        setGenerationNotice("The draft changed while generating. Generate again to use the latest verse.");
-        return;
-      }
-
-      const withReference = (text: string) =>
-        source.reference && !text.includes(source.reference)
-          ? `${text}\n\n— ${source.reference}`
-          : text;
-      patch({
-        caption: aiCopy ? withReference(aiCopy.caption) : fallback.caption,
-        description: aiCopy ? withReference(aiCopy.description) : fallback.description,
-        hashtags: appendPostHashtags(draft.hashtags, aiCopy?.hashtags ?? fallback.hashtags),
-      });
-      setGenerationNotice(activeKey && !aiCopy
-        ? "AI unavailable. Drafted copy directly from the verse."
-        : "Caption, description, and hashtags drafted from the verse.");
-    } finally {
-      setGenerating(false);
-    }
+    }, "manual");
   };
 
   return (
     <>
       <div className={styles.suggestion}>
         <p className={styles.copyNote}>
-          {hasDraftCopy
-            ? "Generate new text from the current ayah. This replaces the caption and description but keeps your tags."
-            : "Draft a caption, description, and hashtags from the current ayah. Post copy stays out of the PNG."}
+          Caption, description, and hashtags update automatically when the ayah changes. You can also regenerate them here.
         </p>
-        <button type="button" className={styles.primaryButton} disabled={!hasVerse || generating} onClick={() => void generate()}>
+        <button type="button" className={styles.primaryButton} disabled={!hasVerse || generating} onClick={generate}>
           <Sparkles size={14} aria-hidden />
-          {generating ? "Generating…" : hasDraftCopy ? "Regenerate post copy" : "Generate post copy"}
+          {generating ? "Generating…" : "Regenerate post copy"}
         </button>
         <p role="status" className={styles.copyStatus}>{generationNotice}</p>
       </div>

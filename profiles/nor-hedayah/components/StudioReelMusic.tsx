@@ -8,6 +8,7 @@ import {
   type NorQuranAudioType,
   type NorQuranMusicTrack,
 } from "../lib/norHedayahApi";
+import { DEFAULT_REEL_TRACK } from "../lib/postTemplate";
 import { useReelTrackPreview } from "../lib/useReelTrackPreview";
 import styles from "./PostTemplateStudio.module.css";
 
@@ -48,13 +49,14 @@ function TrackPreview({ activeKey, track }: { activeKey: string; track: NorQuran
 }
 
 export function StudioReelMusic({ activeKey, selected, onSelect, audition, onAudition }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(DEFAULT_REEL_TRACK.title);
   const [type, setType] = useState<NorQuranAudioType>("music");
   const [results, setResults] = useState<Results | null>(null);
   const [loading, setLoading] = useState<"search" | "more" | null>(null);
   const [error, setError] = useState("");
   const fieldId = useId();
   const disabled = !activeKey;
+  const usingDefault = selected?.id === DEFAULT_REEL_TRACK.id;
 
   async function search(searchQuery: string, searchType: NorQuranAudioType, after?: string) {
     if (!activeKey || loading || disabled) return;
@@ -146,11 +148,28 @@ export function StudioReelMusic({ activeKey, selected, onSelect, audition, onAud
       ) : results && !loading ? <p>No results. Try another spelling, the artist or creator name, or switch catalogs.</p> : null}
       {selected ? (
         <div className={styles.reelSelection}>
-          <p>Selected: <strong>{selected.title}</strong>{selected.artist ? ` · ${selected.artist}` : ""}</p>
-          <button type="button" className={styles.textButton} onClick={() => onSelect(null)}>Remove track</button>
+          <p>
+            Selected: <strong>{selected.title}</strong>
+            {selected.artist ? ` · ${selected.artist}` : ""}
+            {usingDefault ? " (default)" : ""}
+          </p>
+          {usingDefault ? (
+            <button type="button" className={styles.textButton} onClick={() => onSelect(null)}>Remove track</button>
+          ) : (
+            <button type="button" className={styles.textButton} onClick={() => onSelect(DEFAULT_REEL_TRACK)}>
+              Use default track
+            </button>
+          )}
           {selected.hasPreview && !results?.tracks.some((track) => track.id === selected.id) ? previewButton(selected) : null}
         </div>
-      ) : <p>No music selected. The Reel will be silent.</p>}
+      ) : (
+        <div className={styles.reelSelection}>
+          <p>No music selected. The Reel will be silent.</p>
+          <button type="button" className={styles.textButton} onClick={() => onSelect(DEFAULT_REEL_TRACK)}>
+            Use default: {DEFAULT_REEL_TRACK.title} · {DEFAULT_REEL_TRACK.artist}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export const PostCardPreview = forwardRef<HTMLDivElement, { draft: NorHedayahPos
           data-aspect={aspect}
           data-format={draft.format}
           data-theme={draft.themeId}
-          data-density={density > 360 ? "compact" : density > 190 ? "medium" : "regular"}
+          data-density={density > 280 ? "compact" : density > 150 ? "medium" : "regular"}
           data-layout={draft.layout}
         >
           <div className={styles.cardBorder} aria-hidden />
@@ -36,7 +36,11 @@ export const PostCardPreview = forwardRef<HTMLDivElement, { draft: NorHedayahPos
           {reference || handle ? (
             <footer className={styles.cardFoot}>
               {reference ? <p className={styles.cardReference}>{reference}</p> : null}
-              {handle ? <p className={styles.cardHandle} dir="ltr">@{handle}</p> : null}
+              {handle ? (
+                <p className={styles.cardHandle} dir="ltr">
+                  <span>@{handle}</span>
+                </p>
+              ) : null}
             </footer>
           ) : null}
         </div>

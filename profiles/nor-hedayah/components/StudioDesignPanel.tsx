@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 
 import {
+  DEFAULT_REEL_TRACK,
   POST_FORMATS,
   POST_LAYOUTS,
   POST_THEMES,
@@ -23,7 +24,15 @@ export function StudioDesignPanel({ draft, patch }: Props) {
         <legend>Canvas size</legend>
         <div className={styles.sizes}>
           {POST_FORMATS.map(({ id, label, height }) => (
-            <button type="button" key={id} aria-pressed={draft.format === id} onClick={() => patch({ format: id })}>
+            <button
+              type="button"
+              key={id}
+              aria-pressed={draft.format === id}
+              onClick={() => patch({
+                format: id,
+                ...(id === "reel" && !draft.reelTrack ? { reelTrack: DEFAULT_REEL_TRACK } : {}),
+              })}
+            >
               <span className={styles.aspectIcon} style={{ aspectRatio: `${POST_WIDTH} / ${height}` }} aria-hidden />
               <span>{label}<small>{POST_WIDTH} × {height}</small></span>
             </button>

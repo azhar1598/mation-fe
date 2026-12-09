@@ -15,8 +15,10 @@ import {
   type NorHedayahPost,
   type NorQuranMusicTrack,
 } from "../lib/norHedayahApi";
+import { seedDraftPostCopy } from "../lib/postCopy";
 import {
   DEFAULT_POST_DRAFT,
+  DEFAULT_REEL_TRACK,
   loadPostDraft,
   parseReferenceNumbers,
   POST_FORMATS,
@@ -24,10 +26,19 @@ import {
   savePostDraft,
   type NorHedayahPostDraft,
 } from "../lib/postTemplate";
+
+function resetDraft(): NorHedayahPostDraft {
+  return {
+    ...DEFAULT_POST_DRAFT,
+    reelTrack: DEFAULT_REEL_TRACK,
+    ...seedDraftPostCopy(DEFAULT_POST_DRAFT),
+  };
+}
 import { NorHedayahPostsTable } from "./NorHedayahPostsTable";
 import { PostCardPreview } from "./PostCardPreview";
 import { StudioCaptionPanel } from "./StudioCaptionPanel";
 import { StudioDesignPanel } from "./StudioDesignPanel";
+import { StudioImagePreview } from "./StudioImagePreview";
 import { StudioInstagramPublish } from "./StudioInstagramPublish";
 import { StudioPreviewZoom } from "./StudioPreviewZoom";
 import { StudioReelMusic } from "./StudioReelMusic";
@@ -153,7 +164,7 @@ export function PostTemplateStudio() {
         referenceLabel: draft.reference.trim(),
         arabicText: draft.arabicText,
         translationText: draft.translationText,
-        platforms: ["instagram", "threads"],
+        platforms: ["instagram"],
         status: "posted",
       });
       if ("message" in result) return fail(result.message);
@@ -184,23 +195,99 @@ export function PostTemplateStudio() {
     const card = cardRef.current;
     if (!card) throw new Error("The card preview is not ready.");
     await document.fonts.ready;
-    const verse = card.querySelector<HTMLElement>("[data-card-verse]");
-    if (verse && verse.scrollHeight > verse.clientHeight + 1) {
-      throw new Error("The verse does not fit this canvas. Try a taller size or the translation-only layout.");
-    }
-    // Measure the artwork's layout size, not the zoomed preview's screen size.
-    const { width, height } = getComputedStyle(card);
-    const render = jpeg ? toJpeg : toPng;
-    return render(card, {
-      width: Number.parseFloat(width),
-      height: Number.parseFloat(height),
-      canvasWidth: POST_WIDTH,
-      canvasHeight: format.height,
-      pixelRatio: 1,
-      includeQueryParams: true,
-      quality: 0.92,
-      style: { boxShadow: "none", borderRadius: "0" },
+
+    // Render from a full-size offscreen clone so cqi borders/type match the posted asset.
+    // Exact pixel size matters: if the clone lays out taller than the canvas, the handle gets cropped.
+    const host = document.createElement("div");
+    host.setAttribute("aria-hidden", "true");
+    Object.assign(host.style, {
+      position: "fixed",
+      left: "-10000px",
+      top: "0",
+      width: `${POST_WIDTH}px`,
+      height: `${format.height}px`,
+      containerType: "inline-size",
+      pointerEvents: "none",
+      zoom: "1",
     });
+    const clone = card.cloneNode(true) as HTMLElement;
+    Object.assign(clone.style, {
+      boxSizing: "border-box",
+      width: `${POST_WIDTH}px`,
+      height: `${format.height}px`,
+      maxWidth: "none",
+      aspectRatio: "unset",
+      boxShadow: "none",
+      borderRadius: "0",
+      transform: "none",
+      zoom: "1",
+    });
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    const verseOverflows = (root: HTMLElement) => {
+      const exportVerse = root.querySelector<HTMLElement>("[data-card-verse]");
+      return Boolean(exportVerse && exportVerse.scrollHeight > exportVerse.clientHeight + 1);
+    };
+
+    const fitExportClone = () => {
+      void clone.offsetHeight;
+      if (!verseOverflows(clone)) return true;
+
+      // Step density down first — full-size fonts can overflow even when the small preview fits.
+      const densitySteps = ["regular", "medium", "compact"] as const;
+      const current = clone.getAttribute("data-density") ?? "regular";
+      const start = Math.max(0, densitySteps.indexOf(current as (typeof densitySteps)[number]));
+      for (let index = start; index < densitySteps.length; index += 1) {
+        clone.setAttribute("data-density", densitySteps[index]);
+        void clone.offsetHeight;
+        if (!verseOverflows(clone)) return true;
+      }
+
+      // Full-size Amiri metrics often need a tighter scale than the live preview.
+      const exportVerse = clone.querySelector<HTMLElement>("[data-card-verse]");
+      if (!exportVerse) return false;
+      const ratio = Math.min(1, (exportVerse.clientHeight - 2) / Math.max(exportVerse.scrollHeight, 1));
+      let factor = Math.max(0.55, ratio * 0.96);
+      for (let step = 0; step < 10; step += 1) {
+        clone.style.setProperty("--arabic-size", `${5.1 * factor}cqi`);
+        clone.style.setProperty("--translation-size", `${3.35 * factor}cqi`);
+        void clone.offsetHeight;
+        if (!verseOverflows(clone)) return true;
+        factor = Math.max(0.5, factor * 0.92);
+      }
+      return false;
+    };
+
+    try {
+      await document.fonts.ready;
+      if (!fitExportClone()) {
+        throw new Error("The verse does not fit this canvas. Try a taller size or the translation-only layout.");
+      }
+      const handleEl = [...clone.querySelectorAll("p")].find((node) => /^@/.test(node.textContent?.trim() ?? ""));
+      if (handleEl && handleEl.offsetTop + handleEl.offsetHeight > clone.clientHeight + 1) {
+        throw new Error("The account handle does not fit this canvas. Try hiding it or using a taller size.");
+      }
+      const render = jpeg ? toJpeg : toPng;
+      return await render(clone, {
+        width: POST_WIDTH,
+        height: format.height,
+        canvasWidth: POST_WIDTH,
+        canvasHeight: format.height,
+        pixelRatio: 1,
+        includeQueryParams: true,
+        quality: 0.92,
+        style: {
+          boxSizing: "border-box",
+          width: `${POST_WIDTH}px`,
+          height: `${format.height}px`,
+          transform: "none",
+          zoom: "1",
+        },
+      });
+    } finally {
+      host.remove();
+    }
   };
 
   const renderJpeg = async () => {
@@ -234,13 +321,13 @@ export function PostTemplateStudio() {
         <div>
           <p className={styles.eyebrow}>
             <strong>{NOR_QURAN_DEFAULT_HANDLE}</strong>
-            <span className={styles.eyebrowChannels}>Instagram &amp; Threads</span>
+            <span className={styles.eyebrowChannels}>Instagram</span>
           </p>
           <h1>Post studio</h1>
           <p>Create Quran verse cards, publish to Instagram, or download a PNG.</p>
         </div>
         <div className={styles.toolbar}>
-          <button type="button" className={styles.quietButton} onClick={() => { setAudition(null); setDraft(DEFAULT_POST_DRAFT); }}>
+          <button type="button" className={styles.quietButton} onClick={() => { setAudition(null); setDraft(resetDraft()); }}>
             <RotateCcw size={15} aria-hidden /> Reset
           </button>
           <button type="button" className={styles.secondaryButton} disabled={exportBusy} onClick={() => void downloadPng()}>
@@ -249,16 +336,43 @@ export function PostTemplateStudio() {
           {draft.format === "reel" ? (
             <StudioReelPreview activeKey={activeKey} draft={draft} aspect={format.aspect} onOpen={() => setAudition(null)} />
           ) : (
-            <button type="button" className={styles.secondaryButton} onClick={() => {
-              patch({ format: "reel" });
-              selectTab("Caption", true);
-            }}>
-              <Video size={16} aria-hidden /> Create Reel
-            </button>
+            <>
+              <StudioImagePreview
+                draft={draft}
+                aspect={format.aspect}
+                formatLabel={format.label}
+                onOpen={() => setAudition(null)}
+              />
+              <button type="button" className={styles.secondaryButton} onClick={() => {
+                patch({ format: "reel", reelTrack: draft.reelTrack ?? DEFAULT_REEL_TRACK });
+                selectTab("Caption", true);
+              }}>
+                <Video size={16} aria-hidden /> Create Reel
+              </button>
+            </>
           )}
           <StudioInstagramPublish activeKey={activeKey} draft={draft} formatLabel={format.label} aspect={format.aspect}
             renderJpeg={renderJpeg} onOpen={() => setAudition(null)}
-            onPublished={(text) => setFeedback({ kind: "ok", text })} />
+            onPublished={(text) => {
+              setFeedback({ kind: "ok", text });
+              const numbers = parseReferenceNumbers(draft.reference) ??
+                (draft.surahNumber != null && draft.ayahNumber != null
+                  ? { surahNumber: draft.surahNumber, ayahNumber: draft.ayahNumber }
+                  : null);
+              if (activeKey && numbers) {
+                void logNorHedayahPost(activeKey, {
+                  ...numbers,
+                  referenceLabel: draft.reference.trim() || `${numbers.surahNumber}:${numbers.ayahNumber}`,
+                  arabicText: draft.arabicText,
+                  translationText: draft.translationText,
+                  platforms: ["instagram"],
+                  status: "posted",
+                  notes: draft.format === "reel" && draft.reelTrack
+                    ? `Published as Reel (${draft.reelTrack.title})`
+                    : `Published as ${format.label}`,
+                }).then(() => setHistoryVersion((version) => version + 1)).catch(() => {});
+              }
+            }} />
         </div>
       </header>
 

@@ -1,0 +1,328 @@
+.section {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.card {
+  border: 1px solid #dfe5de;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px #1c30260d;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e7ece7;
+  background: linear-gradient(110deg, #f6faf7, #fff 70%);
+}
+
+.titleGroup {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.titleRow h2 {
+  font-size: 1.15rem;
+  font-weight: 680;
+  color: #17271f;
+  letter-spacing: -0.02em;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pillOn {
+  border: 1px solid #cce3d4;
+  background: #e9f6ee;
+  color: #1c5a3e;
+}
+
+.pillOff {
+  border: 1px solid #e2e6e3;
+  background: #f4f6f5;
+  color: #5b6961;
+}
+
+.subtitle {
+  color: #5a6b61;
+  font-size: 0.84rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 2.3rem;
+  padding: 0 0.95rem;
+  border: 1px solid #d5dfd7;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #1c3026;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.button:hover:not(:disabled) {
+  background: #f3f7f4;
+  border-color: #b9cbc0;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primaryButton {
+  composes: button;
+  border-color: #1f543d;
+  background: #1f543d;
+  color: #fff;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: #174230;
+  border-color: #174230;
+}
+
+.body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.35rem 1.5rem;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.85rem;
+}
+
+.metaItem {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e7ece7;
+  border-radius: 0.75rem;
+  background: #fafcfa;
+}
+
+.metaLabel {
+  color: #627369;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metaValue {
+  color: #17271f;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.scheduleBlock {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.scheduleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.scheduleHead h3 {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: #17271f;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.presetBtn {
+  height: 1.95rem;
+  padding: 0 0.7rem;
+  border: 1px solid #d5dfd7;
+  border-radius: 999px;
+  background: #fff;
+  color: #2f4338;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.presetBtn:hover {
+  background: #edf5ef;
+  border-color: #9ec0ac;
+}
+
+.daysRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.dayBtn {
+  min-width: 2.8rem;
+  height: 2.05rem;
+  padding: 0 0.65rem;
+  border: 1px solid #d5dfd7;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: #5a6b61;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.dayBtnOn {
+  composes: dayBtn;
+  border-color: #1f543d;
+  background: #edf6f0;
+  color: #174230;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.6rem;
+  border: 1px solid #d5dfd7;
+  border-radius: 0.6rem;
+  background: #fafcf9;
+}
+
+.timeInput {
+  border: 0;
+  background: transparent;
+  color: #17271f;
+  font-size: 0.86rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.removeSlot {
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #6b7c72;
+  cursor: pointer;
+}
+
+.removeSlot:hover {
+  background: #e9efea;
+  color: #983d30;
+}
+
+.notice {
+  padding: 0.8rem 1rem;
+  border-radius: 0.65rem;
+  font-size: 0.84rem;
+}
+
+.noticeOk {
+  composes: notice;
+  border: 1px solid #cce3d4;
+  background: #eef8f2;
+  color: #1c5a3e;
+}
+
+.noticeErr {
+  composes: notice;
+  border: 1px solid #ebcbc5;
+  background: #fdf3f1;
+  color: #983d30;
+}
+
+.historyList {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.historyRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid #e7ece7;
+  border-radius: 0.7rem;
+  background: #fff;
+  font-size: 0.84rem;
+}
+
+.historyMain {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #17271f;
+}
+
+.historyTime {
+  color: #627369;
+  font-size: 0.78rem;
+}
+
+.empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: #627369;
+  font-size: 0.85rem;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

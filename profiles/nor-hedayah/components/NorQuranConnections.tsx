@@ -137,10 +137,6 @@ export function NorQuranConnections({ result }: { result?: string }) {
           )}
         {notice ? <p role="status">{notice}</p> : null}
       </article>
-      <article>
-        <h2>Threads</h2>
-        <p>Threads is not connected by this Instagram login. It needs a separate authorization.</p>
-      </article>
     </section>
   );
 }

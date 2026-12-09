@@ -44,11 +44,11 @@ export const NOR_HEDAYAH_PAGE_META: Record<
   [NOR_HEDAYAH_ROUTES.studio]: {
     title: "Post studio",
     description:
-      "Template Quran posts for Instagram and Threads — preview and export PNG.",
+      "Template Quran posts for Instagram — preview and export PNG.",
   },
   [NOR_HEDAYAH_ROUTES.connections]: {
     title: "Connections",
-    description: "Link Instagram and Threads (Meta) for publishing.",
+    description: "Link Instagram (Meta) for publishing.",
   },
   [NOR_HEDAYAH_ROUTES.social]: {
     title: "Social log",
@@ -56,6 +56,6 @@ export const NOR_HEDAYAH_PAGE_META: Record<
   },
   [NOR_HEDAYAH_ROUTES.scheduled]: {
     title: "Queue",
-    description: "Scheduled Instagram and Threads posts.",
+    description: "Scheduled Instagram posts.",
   },
 };

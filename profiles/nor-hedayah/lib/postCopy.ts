@@ -56,6 +56,24 @@ export function appendPostHashtags(current: string, suggestions: readonly string
   return [current.trim(), ...additions].filter(Boolean).join(" ");
 }
 
+export function seedDraftPostCopy(draft: VerseSource & Pick<NorHedayahPostDraft, "layout">) {
+  const copy = buildVersePostCopy(draft);
+  if (!copy) {
+    return {
+      caption: "",
+      description: "",
+      hashtags: "",
+      altText: "",
+    };
+  }
+  return {
+    caption: copy.caption,
+    description: copy.description,
+    hashtags: appendPostHashtags("", copy.hashtags),
+    altText: buildCardAltText(draft),
+  };
+}
+
 export function buildVersePostCopy(source: VerseSource): GeneratedPostCopy | null {
   const arabic = source.arabicText.trim();
   const translation = source.translationText.trim();
@@ -92,7 +110,7 @@ export function buildVerseCaption(draft: NorHedayahPostDraft) {
   ].filter(Boolean).join("\n\n");
 }
 
-export function buildCardAltText(draft: NorHedayahPostDraft) {
+export function buildCardAltText(draft: VerseSource & Pick<NorHedayahPostDraft, "layout">) {
   const arabic = draft.layout === "ayah-card" ? draft.arabicText.trim() : "";
   const translation = draft.translationText.trim();
   const reference = draft.reference.trim();

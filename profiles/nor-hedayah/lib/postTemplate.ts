@@ -37,6 +37,14 @@ export function parseReferenceNumbers(
   return { surahNumber, ayahNumber };
 }
 
+/** Default Instagram catalog track for Reels. */
+export const DEFAULT_REEL_TRACK: NorQuranMusicTrack = {
+  id: "632269391951772",
+  title: "The Pearly Gates",
+  artist: "Brent Bourgeois",
+  hasPreview: true,
+};
+
 export const DEFAULT_POST_DRAFT: NorHedayahPostDraft = {
   layout: "ayah-card",
   format: "square",
@@ -53,7 +61,7 @@ export const DEFAULT_POST_DRAFT: NorHedayahPostDraft = {
   description: "",
   hashtags: "",
   altText: "",
-  reelTrack: null,
+  reelTrack: DEFAULT_REEL_TRACK,
 };
 
 export const POST_THEMES: {
@@ -121,7 +129,7 @@ export function loadPostDraft(): NorHedayahPostDraft {
         ? parsed.hashtags.replace(/(^|[\s,，،])#?NorHedayah(?=$|[\s,，،])/gi, `$1${NOR_QURAN_BRAND_HASHTAG}`)
         : "",
       altText: typeof parsed.altText === "string" ? parsed.altText : "",
-      reelTrack: readReelTrack(parsed.reelTrack),
+      reelTrack: readReelTrack(parsed.reelTrack) ?? DEFAULT_REEL_TRACK,
     };
   } catch {
     return DEFAULT_POST_DRAFT;

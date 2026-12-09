@@ -49,11 +49,16 @@
 }
 
 .eyebrow strong {
-  padding: 0.26rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22rem 0.58rem;
   border: 1px solid #d5e5db;
   border-radius: 999px;
   background: var(--studio-tint);
+  background-clip: padding-box;
   font-weight: 720;
+  line-height: 1.2;
 }
 
 .eyebrowChannels {
@@ -217,8 +222,13 @@
   padding: 1.25rem 1.35rem;
 }
 
-.publishBody[data-resume="true"] {
+.publishBody[data-resume="true"],
+.publishBody[data-preview="image"] {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.publishDialog[data-preview="image"] {
+  width: min(34rem, calc(100vw - 2rem));
 }
 
 .publishArt {
@@ -230,6 +240,12 @@
   border: 1px solid #e1e8e1;
   border-radius: 0.75rem;
   background: radial-gradient(ellipse at center, #fdfcf8, #eaf0e9);
+}
+
+.publishArt[data-preview="image"] {
+  --card-height: clamp(16rem, 56vh, 28rem);
+  width: 100%;
+  padding: 1.15rem;
 }
 
 .publishDetails {
@@ -652,19 +668,21 @@
   --card-glow: #36795d;
   --card-mid: #1d513f;
   --card-deep: #0c3028;
-  --arabic-size: 9.1cqi;
-  --translation-size: 5.2cqi;
+  --arabic-size: 8.5cqi;
+  --translation-size: 5cqi;
   position: relative;
   isolation: isolate;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 3.2cqi;
+  align-content: stretch;
+  gap: 4cqi;
   width: 100%;
   min-width: 0;
   aspect-ratio: 1;
   overflow: hidden;
-  padding: 8.5cqi 10cqi;
+  padding: 9cqi 10cqi 8cqi;
   border-radius: 0.3rem;
   background:
     radial-gradient(ellipse at 50% 0%, var(--card-glow), transparent 68%),
@@ -675,10 +693,14 @@
 }
 
 .postCard[data-aspect="4:5"] { aspect-ratio: 4 / 5; }
-.postCard[data-aspect="9:16"] { aspect-ratio: 9 / 16; }
+.postCard[data-aspect="9:16"] {
+  aspect-ratio: 9 / 16;
+  gap: 4.5cqi;
+  padding: 10cqi 9cqi 9cqi;
+}
 .postCard[data-format="reel"]:has(.cardFoot) {
-  /* Keep the centered footer clear of the Reel caption and playback controls. */
-  padding-block-end: 48cqi;
+  /* Keep the handle above Instagram’s Reel chrome without leaving a huge empty band. */
+  padding-block-end: 26cqi;
 }
 .postCard:not(:has(.cardFoot)) { grid-template-rows: auto minmax(0, 1fr); }
 .postCard[data-theme="night"] {
@@ -698,8 +720,35 @@
   --card-mid: #624529;
   --card-deep: #372418;
 }
-.postCard[data-density="medium"] { --arabic-size: 6.8cqi; --translation-size: 4.25cqi; }
-.postCard[data-density="compact"] { --arabic-size: 5.3cqi; --translation-size: 3.4cqi; }
+.postCard[data-density="medium"] { --arabic-size: 6.4cqi; --translation-size: 4.1cqi; }
+.postCard[data-density="compact"] { --arabic-size: 5.1cqi; --translation-size: 3.35cqi; }
+/* Tall canvases: keep type a bit larger, but after density so compact still wins room. */
+.postCard[data-aspect="9:16"][data-density="regular"] {
+  --arabic-size: 8.2cqi;
+  --translation-size: 4.7cqi;
+}
+.postCard[data-aspect="9:16"][data-density="medium"] {
+  --arabic-size: 6.6cqi;
+  --translation-size: 4cqi;
+}
+.postCard[data-aspect="9:16"][data-density="compact"] {
+  --arabic-size: 5.35cqi;
+  --translation-size: 3.45cqi;
+}
+.postCard[data-aspect="9:16"] .cardArabic {
+  line-height: 2.2;
+}
+.postCard[data-aspect="9:16"][data-density="compact"] .cardArabic {
+  line-height: 2.05;
+}
+.postCard[data-aspect="9:16"] .cardTranslation {
+  line-height: 1.7;
+  max-width: 92%;
+  text-wrap: balance;
+}
+.postCard[data-aspect="9:16"] .cardVerse {
+  gap: 3.2cqi;
+}
 
 .cardBorder {
   position: absolute;
@@ -752,7 +801,7 @@
 .cardFoot {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.55cqi;
+  gap: 2.4cqi;
   justify-items: center;
   color: var(--card-accent);
   overflow-wrap: anywhere;
@@ -763,20 +812,33 @@
 }
 
 .cardReference {
-  font: 660 2.65cqi / 1.3 var(--pv-sans), sans-serif;
+  font: 660 2.65cqi / 1.35 var(--pv-sans), sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .cardHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   max-width: 100%;
-  padding: 0.65cqi 2.75cqi;
-  border: 0.25cqi solid color-mix(in srgb, var(--card-accent) 46%, transparent);
+  box-sizing: border-box;
+  min-height: 5.8cqi;
+  padding: 0.95cqi 3.4cqi 1.05cqi;
+  border: none;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--card-accent) 8%, transparent);
+  /* Inset ring stays crisp at full export size and when preview is scaled. */
+  box-shadow: inset 0 0 0 max(1px, 0.3cqi) color-mix(in srgb, var(--card-accent) 58%, transparent);
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
   color: var(--card-ink);
-  font: 620 2.9cqi / 1.25 var(--pv-sans), sans-serif;
-  letter-spacing: 0.025em;
+  font: 620 2.85cqi / 1 var(--pv-sans), sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.cardHandle > span {
+  /* Inter sits optically high inside the pill; nudge the glyph box down. */
+  display: block;
+  transform: translateY(0.05em);
 }
 
 .cardVerse {
@@ -784,18 +846,28 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: safe center;
   justify-items: center;
-  gap: 2.2cqi;
+  gap: 2.8cqi;
+  min-height: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 
 .cardArabic {
-  font: 700 var(--arabic-size) / 1.5 var(--pv-arabic), serif;
+  font: 400 var(--arabic-size) / 2.18 var(--pv-arabic), serif;
+  word-spacing: 0.08em;
+}
+
+.postCard[data-density="regular"] .cardArabic {
+  line-height: 2.22;
+}
+
+.postCard[data-density="compact"] .cardArabic {
+  line-height: 2.02;
 }
 
 .cardTranslation {
   max-width: 100%;
-  font: 400 var(--translation-size) / 1.36 var(--pv-serif), Georgia, serif;
+  font: 400 var(--translation-size) / 1.65 var(--pv-serif), Georgia, serif;
 }
 
 .postCard[data-layout="minimal"][data-density="regular"] .cardTranslation {
@@ -892,7 +964,8 @@
 }
 
 .field .arabicInput {
-  font: 400 1.15rem / 1.58 var(--pv-arabic), serif;
+  font: 400 1.15rem / 1.9 var(--pv-arabic), serif;
+  word-spacing: 0.08em;
 }
 
 .fieldPair {

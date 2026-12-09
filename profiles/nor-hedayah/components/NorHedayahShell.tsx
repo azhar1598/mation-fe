@@ -58,7 +58,6 @@ export function NorHedayahShell({ children }: { children: ReactNode }) {
                 {isHome ? (
                   <div className="pv-hub-platform-tags" aria-label="Channels">
                     <span>Instagram</span>
-                    <span>Threads</span>
                   </div>
                 ) : null}
               </div>

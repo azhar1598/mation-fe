@@ -181,3 +181,69 @@ export async function deleteNorHedayahPost(
   });
   return res.ok;
 }
+
+export type NorQuranAutoRunRecord = {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  trigger: "scheduled" | "manual";
+  slotKey?: string;
+  status: "published" | "failed";
+  reference?: string;
+  mediaId?: string;
+  message: string;
+};
+
+export type NorQuranAutomationStatus = {
+  config: {
+    enabled: boolean;
+    times: string[];
+    days: number[];
+    format: "reel";
+    audioId: string;
+    audioLabel: string;
+  };
+  running: boolean;
+  timezone: string;
+  nextRunAt: string | null;
+  history: NorQuranAutoRunRecord[];
+};
+
+export async function fetchNorQuranAutomation(
+  adminKey: string,
+): Promise<NorQuranAutomationStatus | null> {
+  const res = await fetch(`${hubApiUrl()}/api/admin/nor-hedayah/automation`, {
+    headers: headers(adminKey),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as NorQuranAutomationStatus;
+}
+
+export async function updateNorQuranAutomation(
+  adminKey: string,
+  patch: { enabled?: boolean; times?: string[]; days?: number[] },
+): Promise<NorQuranAutomationStatus | { message: string }> {
+  const res = await fetch(`${hubApiUrl()}/api/admin/nor-hedayah/automation`, {
+    method: "PUT",
+    headers: headers(adminKey),
+    body: JSON.stringify(patch),
+  });
+  const data = (await res.json()) as NorQuranAutomationStatus & { message?: string };
+  if (!res.ok) return { message: data.message ?? "Could not update schedule." };
+  return data;
+}
+
+export async function runNorQuranAutomationNow(
+  adminKey: string,
+): Promise<{ record?: NorQuranAutoRunRecord; status?: NorQuranAutomationStatus; message?: string }> {
+  const res = await fetch(`${hubApiUrl()}/api/admin/nor-hedayah/automation/run`, {
+    method: "POST",
+    headers: headers(adminKey),
+  });
+  return (await res.json()) as {
+    record?: NorQuranAutoRunRecord;
+    status?: NorQuranAutomationStatus;
+    message?: string;
+  };
+}
