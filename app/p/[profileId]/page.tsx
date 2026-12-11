@@ -9,7 +9,7 @@ export default async function ProfileIndexPage({
   const mod = getProfileModule(profileId);
   if (!mod) redirect("/");
   if (mod.profile.ready && profileId === "podverdict") {
-    redirect("/p/podverdict/scorecards");
+    redirect("/admin");
   }
   if (mod.profile.ready && profileId === "nor-hedayah") {
     redirect("/p/nor-hedayah/studio");
