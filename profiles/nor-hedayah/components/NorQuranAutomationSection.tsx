@@ -27,10 +27,12 @@ function formatDateTime(iso: string | null, enabled?: boolean): string {
   if (!iso) return enabled === false ? "Paused" : "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
   });
 }
 
