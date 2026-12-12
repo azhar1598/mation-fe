@@ -23,8 +23,8 @@ import {
 } from "../lib/norHedayahApi";
 import styles from "./NorQuranAutomationSection.module.css";
 
-function formatDateTime(iso: string | null): string {
-  if (!iso) return "Paused";
+function formatDateTime(iso: string | null, enabled?: boolean): string {
+  if (!iso) return enabled === false ? "Paused" : "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(undefined, {
@@ -225,7 +225,9 @@ export function NorQuranAutomationSection() {
               <div className={styles.metaGrid}>
                 <div className={styles.metaItem}>
                   <span className={styles.metaLabel}>Next run</span>
-                  <span className={styles.metaValue}>{formatDateTime(status.nextRunAt)}</span>
+                  <span className={styles.metaValue}>
+                    {formatDateTime(status.nextRunAt, status.config.enabled)}
+                  </span>
                 </div>
                 <div className={styles.metaItem}>
                   <span className={styles.metaLabel}>Format</span>
@@ -265,7 +267,7 @@ export function NorQuranAutomationSection() {
 
               <div className={styles.scheduleBlock}>
                 <div className={styles.scheduleHead}>
-                  <h3>Daily posting times ({times.length} posts/day)</h3>
+                  <h3>Daily posting times · IST ({times.length} posts/day)</h3>
                   <div className={styles.actions}>
                     <button
                       type="button"
